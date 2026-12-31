@@ -1,0 +1,17 @@
+#!/usr/bin/env -S just -f
+
+mod self 'self.mod.just'
+set quiet
+set lazy
+set shell := [ "zsh", "-c" ]
+cmd := file_stem(file_name(justfile()))
+
+set unstable
+set lists
+HOME := justfile_directory() / '../HOME'
+
+recipes: self::recipes
+
+# ln HOME/.z* to ~ (with backups)
+init home=HOME:
+  for f in {{HOME}}/.z*; do ln -srf --backup ${f:A} ~/${f:t}; done
