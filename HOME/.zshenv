@@ -1,6 +1,6 @@
 # equivalent of BASH_ENV
 zshenv.init() {
-  setopt KSH_ARRAYS
+  setopt KSH_ARRAYS SOURCE_TRACE
   setopt extendedglob nomatch notify
 }
 zshenv.init
@@ -16,7 +16,7 @@ fn.fqpn() {
     local name=${1:?missing function name}
     local file=${functions_source[$name]}
     [[ -n $file ]] || return $(msg "$funcstack: '$name' missing file '$file'?")
-    print -r -- "${file:a}"
+    print -r -- "${file:a}"
 }
 fn.folder() {  print -r -- ${$(fn.fqpn "${1:?missing function name}"):h}; }
 
@@ -27,8 +27,6 @@ source.fqpn() {
     print -r -- "${file:a}"
 }
 source.folder() { print -r -- ${$(source.fqpn  "${1:?missing source name}"):h}; }
-
-
 
 zshenv.predicates() {
     # general pattern for predicates: function ${type}\? ...; alias "${type}?=noglob ${type}?"
@@ -50,6 +48,16 @@ function callable\? {
     whence -- "${1:?missing verb}" &>/dev/null
 }
 alias 'callable?=noglob callable?'
+
+function fn\? { function? ${1:?missing function name}; }
+alias 'fn?=noglob fn?'
+
+function 'sourced?' {
+    local file=${1:?missing filename}
+    (( ${+sourced_files[${file:a}]} ))
+}
+alias 'sourced?=noglob sourced?'
+
 
 map() {
     local verb="${1:?missing verb}"
@@ -81,7 +89,7 @@ zshenv.path() {
                   ~/.local/share/uv/tools/*/bin(N/) \
                   # expand symlink to this file to find associated bin/
                   "${${(%):-%x}:A:h:h}/bin" \
-                  "${path[@]}"(N/) )
+                  "${^path[@]}"(N/) )
 }
 zshenv.path
 
