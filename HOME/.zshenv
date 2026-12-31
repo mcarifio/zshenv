@@ -11,13 +11,31 @@ msg() {
     return $s
 } >&2
 
+fn.fqpn() {
+    zmodload zsh/parameter || return $(msg "$funcstack could not zmodload zsh/parameter")
+    local name=${1:?missing function name}
+    local file=${functions_source[$name]}
+    [[ -n $file ]] || return $(msg "$funcstack: '$name' missing file '$file'?")
+    print -r -- "${file:a}"
+}
+fn.folder() {  print -r -- ${$(fn.fqpn "${1:?missing function name}"):h}; }
+
+source.fqpn() {
+    zmodload zsh/parameter || return $(msg "$funcstack could not zmodload zsh/parameter")
+    local file=${${funcfiletrace[1]:?no caller}%:*}
+    [[ -n $file ]] || return $(msg "$funcstack: '$name' missing file '$file'?")
+    print -r -- "${file:a}"
+}
+source.folder() { print -r -- ${$(source.fqpn  "${1:?missing source name}"):h}; }
+
+
 
 zshenv.predicates() {
     # general pattern for predicates: function ${type}\? ...; alias "${type}?=noglob ${type}?"
     () {
         local thing; for thing in "$@"; do
                          function "${thing}?" {
-                             local key=${1:?$funcstack missing key}
+                             local key=${1:?missing key}
                              local plural="${funcstack%\?}s" ## remove trailing \? and add `s`, e.g. `command?` |> `commands`
                              eval '(( ${+'"$plural"'[$key]} ))' ## lookup the thing by key, O(1). eval sucks.
                          }
@@ -29,12 +47,12 @@ zshenv.predicates() {
 zshenv.predicates
 
 function callable\? {
-    whence -- "${1:?$funcstack missing verb}" &>/dev/null
+    whence -- "${1:?missing verb}" &>/dev/null
 }
 alias 'callable?=noglob callable?'
 
 map() {
-    local verb="${1:?$funcstack missing verb}"
+    local verb="${1:?missing verb}"
     callable? $verb || return $(msg "verb '$verb' is not callable?")
     # typeset -p verb >&2
     local a; for a in "${@:2}"; do "$verb" "$a" || true; done
